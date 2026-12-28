@@ -1095,6 +1095,12 @@ static int cdsp_delay(snd_pcm_ioplug_t *io, snd_pcm_sframes_t *delayp) {
   int ret = 0;
   *delayp = 0;
 
+  // ioplug only learns about an underrun through the pointer callback, which
+  // snd_pcm_delay() does not call. Report it here too, otherwise an application
+  // that waits for the delay to fall before writing again waits forever.
+  if (pcm->io_status < 0 && io->state == SND_PCM_STATE_RUNNING)
+    snd_pcm_ioplug_set_state(io, SND_PCM_STATE_XRUN);
+
   switch (io->state) {
     case SND_PCM_STATE_PREPARED:
     case SND_PCM_STATE_RUNNING:
